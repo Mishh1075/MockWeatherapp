@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ weather.city }} - Weather</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <div class="weather-app">
+            <!-- Header with Back Button -->
+            <div class="header">
+                <div class="header-top">
+                    <a href="/" class="back-btn">
+                        <i class="fas fa-arrow-left"></i> Back
+                    </a>
+                    <h1><i class="fas fa-cloud"></i> Weather Forecast</h1>
+                    <div class="header-spacer"></div>
+                </div>
+                <p class="subtitle">View current weather and forecast</p>
+            </div>
+
+            <!-- Weather Display -->
+            <div class="weather-display">
+                <!-- Current Weather Card -->
+                <div class="current-weather">
+                    <div class="location-info">
+                        <h2>{{ weather.city }}</h2>
+                        <p class="current-time">Updated: {{ weather.timestamp }}</p>
+                    </div>
+
+                    <div class="weather-main">
+                        <div class="temperature-section">
+                            <div class="weather-icon">
+                                {% if weather.weather_code in [0] %}
+                                    <i class="fas fa-sun"></i>
+                                {% elif weather.weather_code in [1, 2] %}
+                                    <i class="fas fa-cloud-sun"></i>
+                                {% elif weather.weather_code in [3] %}
+                                    <i class="fas fa-cloud"></i>
+                                {% elif weather.weather_code in [45, 48] %}
+                                    <i class="fas fa-fog"></i>
+                                {% elif weather.weather_code in [51, 53, 55, 61, 63, 65, 80, 81, 82] %}
+                                    <i class="fas fa-cloud-rain"></i>
+                                {% elif weather.weather_code in [71, 73, 75, 77, 85, 86] %}
+                                    <i class="fas fa-snowflake"></i>
+                                {% elif weather.weather_code in [95, 96, 99] %}
+                                    <i class="fas fa-bolt"></i>
+                                {% else %}
+                                    <i class="fas fa-cloud"></i>
+                                {% endif %}
+                            </div>
+                            <div class="temperature-info">
+                                <div class="temperature">
+                                    <span class="temp-value">{{ weather.temperature }}</span>
+                                    <span class="temp-unit">°C</span>
+                                </div>
+                                <p class="weather-desc">{{ weather.weather_condition }}</p>
+                            </div>
+                        </div>
+
+                        <div class="feels-like">
+                            <p>Feels Like</p>
+                            <span class="feels-value">{{ weather.apparent_temperature }}</span>°C
+                        </div>
+                    </div>
+
+                    <!-- Weather Details Grid -->
+                    <div class="weather-details">
+                        <div class="detail-card">
+                            <div class="detail-icon">
+                                <i class="fas fa-droplet"></i>
+                            </div>
+                            <div class="detail-info">
+                                <p class="detail-label">Humidity</p>
+                                <span class="detail-value">{{ weather.humidity }}</span>%
+                            </div>
+                        </div>
+
+                        <div class="detail-card">
+                            <div class="detail-icon">
+                                <i class="fas fa-wind"></i>
+                            </div>
+                            <div class="detail-info">
+                                <p class="detail-label">Wind Speed</p>
+                                <span class="detail-value">{{ "%.1f"|format(weather.wind_speed) }}</span> km/h
+                            </div>
+                        </div>
+
+                        <div class="detail-card">
+                            <div class="detail-icon">
+                                <i class="fas fa-compass"></i>
+                            </div>
+                            <div class="detail-info">
+                                <p class="detail-label">Wind Direction</p>
+                                <span class="detail-value">{{ weather.wind_direction }}</span>°
+                            </div>
+                        </div>
+
+                        <div class="detail-card">
+                            <div class="detail-icon">
+                                <i class="fas fa-map-marker"></i>
+                            </div>
+                            <div class="detail-info">
+                                <p class="detail-label">Coordinates</p>
+                                <span class="detail-value">{{ "%.2f"|format(weather.latitude) }}, {{ "%.2f"|format(weather.longitude) }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Additional Info -->
+                    {% if weather.forecast %}
+                    <div class="additional-info">
+                        <div class="info-block">
+                            <h3>Today's Forecast Summary</h3>
+                            <div class="forecast-data">
+                                <div class="forecast-item">
+                                    <label>Max Temperature:</label>
+                                    <span>{{ "%.1f"|format(weather.forecast.temp_max) }}°C</span>
+                                </div>
+                                <div class="forecast-item">
+                                    <label>Min Temperature:</label>
+                                    <span>{{ "%.1f"|format(weather.forecast.temp_min) if weather.forecast.temp_min }}°C</span>
+                                </div>
+                                {% if weather.forecast.precipitation %}
+                                <div class="forecast-item">
+                                    <label>Precipitation:</label>
+                                    <span>{{ "%.1f"|format(weather.forecast.precipitation) }} mm</span>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>&copy; 2026 Weather Application | Powered by Open-Meteo API | Built with Flask</p>
+    </footer>
+</body>
+</html>

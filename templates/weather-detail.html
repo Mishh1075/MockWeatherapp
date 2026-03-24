@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ weather.city }} - Weather Details</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+</head>
+<body>
+    <div class="dashboard-container">
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-cloud-sun-rain"></i>
+                    <h1>WeatherPro</h1>
+                </div>
+                <a href="/" class="back-link" style="color: white; text-decoration: none;">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+        </header>
+
+        <div class="main-content" style="flex-direction: column;">
+            <section class="content-area" style="width: 100%;">
+                <div class="weather-dashboard">
+                    <!-- Current Weather Section -->
+                    <div class="dashboard-grid">
+                        <div class="weather-card current-weather-card">
+                            <div class="card-header">
+                                <h2>{{ weather.city }}</h2>
+                                <p class="timestamp">{{ weather.timestamp }}</p>
+                            </div>
+                            <div class="weather-display">
+                                <div class="weather-icon-large">
+                                    {% if weather.weather_code in [0] %}
+                                    ☀️
+                                    {% elif weather.weather_code in [1, 2] %}
+                                    🌤️
+                                    {% elif weather.weather_code in [3] %}
+                                    ☁️
+                                    {% elif weather.weather_code in [45, 48] %}
+                                    🌫️
+                                    {% elif weather.weather_code in [51, 53, 55, 61, 63, 65, 80, 81, 82] %}
+                                    🌧️
+                                    {% elif weather.weather_code in [71, 73, 75, 77, 85, 86] %}
+                                    ❄️
+                                    {% elif weather.weather_code in [95, 96, 99] %}
+                                    ⛈️
+                                    {% else %}
+                                    🌥️
+                                    {% endif %}
+                                </div>
+                                <div class="temp-display">
+                                    <span class="temp-large">{{ weather.temperature|round|int }}</span>
+                                    <span class="temp-unit">°C</span>
+                                </div>
+                            </div>
+                            <div class="condition-info">
+                                <p class="condition-text">{{ weather.weather_condition }}</p>
+                                <p class="feels-like">Feels like {{ weather.apparent_temperature|round|int }}°C</p>
+                            </div>
+                        </div>
+
+                        <div class="weather-card map-card">
+                            <h3>Location</h3>
+                            <div id="weatherMap" class="weather-map"></div>
+                            <div style="margin-top: 15px; padding: 10px; background: rgba(0, 180, 216, 0.1); border-radius: 8px;">
+                                <p style="font-size: 0.9em;"><strong>Coordinates:</strong></p>
+                                <p style="color: var(--secondary-color);">{{ weather.latitude|round(2) }}°N, {{ weather.longitude|round(2) }}°E</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Metrics -->
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-icon">
+                                <i class="fas fa-droplet"></i>
+                            </div>
+                            <div class="metric-info">
+                                <p class="metric-label">Humidity</p>
+                                <p class="metric-value">{{ weather.humidity }}%</p>
+                            </div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-icon">
+                                <i class="fas fa-wind"></i>
+                            </div>
+                            <div class="metric-info">
+                                <p class="metric-label">Wind Speed</p>
+                                <p class="metric-value">{{ weather.wind_speed }} km/h</p>
+                            </div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-icon">
+                                <i class="fas fa-gauge"></i>
+                            </div>
+                            <div class="metric-info">
+                                <p class="metric-label">Pressure</p>
+                                <p class="metric-value">{{ weather.pressure }} mb</p>
+                            </div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-icon">
+                                <i class="fas fa-compass"></i>
+                            </div>
+                            <div class="metric-info">
+                                <p class="metric-label">Wind Direction</p>
+                                <p class="metric-value">{{ weather.wind_direction|round|int }}°</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Hourly Chart -->
+                    {% if weather.hourly %}
+                    <div class="charts-section">
+                        <div class="chart-card">
+                            <h3>Hourly Temperature</h3>
+                            <canvas id="hourlyChart"></canvas>
+                        </div>
+                        <div class="chart-card">
+                            <h3>Hourly Humidity & Wind</h3>
+                            <canvas id="humidityWindChart"></canvas>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- 7-Day Forecast -->
+                    {% if weather.forecast %}
+                    <div class="forecast-section">
+                        <h3>7-Day Forecast</h3>
+                        <div class="forecast-grid">
+                            {% for day in weather.forecast %}
+                            <div class="forecast-day">
+                                <div class="day">{{ day.day }}</div>
+                                <div class="icon">🌤️</div>
+                                <div class="temps">
+                                    <span class="max">{{ day.temp_max|round|int }}°</span>
+                                    <span class="min">{{ day.temp_min|round|int }}°</span>
+                                </div>
+                                <div class="precip">💧 {{ day.precipitation|round(1) }}mm</div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Detailed Analysis -->
+                    <div class="analysis-section">
+                        <h3>Weather Analysis & Insights</h3>
+                        <div class="analysis-grid">
+                            <div class="analysis-card">
+                                <i class="fas fa-thermometer"></i>
+                                <h4>Temperature Assessment</h4>
+                                <p id="tempAnalysis">Analyzing temperature...</p>
+                            </div>
+                            <div class="analysis-card">
+                                <i class="fas fa-chart-line"></i>
+                                <h4>Forecast Trend</h4>
+                                <p id="trendAnalysis">Analyzing trends...</p>
+                            </div>
+                            <div class="analysis-card">
+                                <i class="fas fa-cloud-rain"></i>
+                                <h4>Precipitation Probability</h4>
+                                <p id="precipAnalysis">Analyzing precipitation...</p>
+                            </div>
+                            <div class="analysis-card">
+                                <i class="fas fa-wind"></i>
+                                <h4>Wind Conditions</h4>
+                                <p id="windAnalysis">Analyzing wind...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script>
+        // Initialize map
+        let weatherMap = L.map('weatherMap').setView([{{ weather.latitude }}, {{ weather.longitude }}], 8);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap',
+            maxZoom: 19
+        }).addTo(weatherMap);
+        
+        L.marker([{{ weather.latitude }}, {{ weather.longitude }}])
+            .bindPopup('<strong>{{ weather.city }}</strong>')
+            .addTo(weatherMap)
+            .openPopup();
+
+        // Hourly temperature chart
+        {% if weather.hourly %}
+        const times = {{ weather.hourly|tojson|safe }}.map(h => h.time);
+        const temps = {{ weather.hourly|tojson|safe }}.map(h => h.temperature);
+        const humidity = {{ weather.hourly|tojson|safe }}.map(h => h.humidity);
+        const windSpeeds = {{ weather.hourly|tojson|safe }}.map(h => h.wind_speed);
+
+        // Temperature chart
+        new Chart(document.getElementById('hourlyChart'), {
+            type: 'line',
+            data: {
+                labels: times,
+                datasets: [{
+                    label: 'Temperature (°C)',
+                    data: temps,
+                    borderColor: '#3d94ff',
+                    backgroundColor: 'rgba(61, 148, 255, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 4,
+                    pointBackgroundColor: '#0066cc'
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        labels: { color: '#b0b8cc' }
+                    }
+                },
+                scales: {
+                    y: {
+                        grid: { color: 'rgba(45, 55, 72, 0.3)' },
+                        ticks: { color: '#b0b8cc' }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#b0b8cc' }
+                    }
+                }
+            }
+        });
+
+        // Humidity and wind chart
+        new Chart(document.getElementById('humidityWindChart'), {
+            type: 'line',
+            data: {
+                labels: times,
+                datasets: [
+                    {
+                        label: 'Humidity (%)',
+                        data: humidity,
+                        borderColor: '#00b4d8',
+                        backgroundColor: 'rgba(0, 180, 216, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4,
+                        yAxisID: 'y'
+                    },
+                    {
+                        label: 'Wind Speed (km/h)',
+                        data: windSpeeds,
+                        borderColor: '#06d6a0',
+                        backgroundColor: 'rgba(6, 214, 160, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4,
+                        yAxisID: 'y1'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: {
+                        labels: { color: '#b0b8cc' }
+                    }
+                },
+                scales: {
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        grid: { color: 'rgba(45, 55, 72, 0.3)' },
+                        ticks: { color: '#b0b8cc' }
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        grid: { drawOnChartArea: false },
+                        ticks: { color: '#b0b8cc' }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#b0b8cc' }
+                    }
+                }
+            }
+        });
+        {% endif %}
+
+        // Analysis function
+        function updateAnalysis() {
+            const temp = {{ weather.temperature }};
+            const humidity = {{ weather.humidity }};
+            const windSpeed = {{ weather.wind_speed }};
+            
+            // Temperature analysis
+            let tempText = '';
+            if (temp > 30) tempText = '☀️ Very hot! Extreme heat conditions.';
+            else if (temp > 20) tempText = '🌤️ Warm and pleasant weather.';
+            else if (temp > 10) tempText = '🌥️ Cool weather, bring a jacket.';
+            else tempText = '❄️ Cold weather, dress warmly.';
+            
+            // Trend analysis
+            let trendText = '';
+            {% if weather.forecast %}
+            const tomorrow = {{ weather.forecast|tojson|safe }}[0];
+            if (tomorrow.temp_max > temp + 3) trendText = '📈 Temperature will increase tomorrow.';
+            else if (tomorrow.temp_max < temp - 3) trendText = '📉 Temperature will decrease tomorrow.';
+            else trendText = '➡️ Temperature will remain stable.';
+            {% endif %}
+            
+            // Precipitation analysis
+            let precipText = '';
+            {% if weather.forecast %}
+            const precipSum = {{ weather.forecast|tojson|safe }}.reduce((a,b) => a + b.precipitation, 0);
+            if (precipSum > 20) precipText = '🌧️ High chance of rain in coming days.';
+            else if (precipSum > 5) precipText = '🌧️ Moderate chance of rain.';
+            else precipText = '☀️ Low chance of rain.';
+            {% endif %}
+            
+            // Wind analysis
+            let windText = '';
+            if (windSpeed > 30) windText = '💨 Strong winds, stay alert.';
+            else if (windSpeed > 15) windText = '🌪️ Moderate winds.';
+            else windText = '🍃 Light winds.';
+            
+            document.getElementById('tempAnalysis').textContent = tempText;
+            document.getElementById('trendAnalysis').textContent = trendText;
+            document.getElementById('precipAnalysis').textContent = precipText;
+            document.getElementById('windAnalysis').textContent = windText;
+        }
+        
+        updateAnalysis();
+    </script>
+</body>
+</html>
